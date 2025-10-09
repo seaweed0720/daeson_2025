@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/qgis2web.css"><link rel="stylesheet" href="css/fontawesome-all.min.css">
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+		
+		<div id="bottomPanel" class="bottom-panel" style="display:none;">
+  <div id="panelHandle" class="panel-handle"></div>
+  <div id="panelContent" class="panel-content">
+    <!-- 여기에 동적으로 내용(예: 이미지, 텍스트 등)이 삽입됩니다 -->
+  </div>
+</div>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="data/kim_eup_1.js"></script>
+        <script src="data/lee_eup_2.js"></script>
+        <script src="data/lee_sigun_3.js"></script>
+        <script src="data/kim_sigun_4.js"></script>
+		
+<script>
+function generatePopupContent(feature) {
+    var rateLeer = parseFloat(feature.properties['leer']  || '0');
+    var rateKimr = parseFloat(feature.properties['kimr']  || '0');
+    var rateJunr = parseFloat(feature.properties['junr']  || '0');
+    var rateUkr  = parseFloat(feature.properties['ukr']   || '0');
+    var rateSonr = parseFloat(feature.properties['sonr']  || '0');
+
+    var maxRate = rateLeer;
+    var winnerColor = '#152484';
+    if (rateKimr > maxRate) { maxRate = rateKimr; winnerColor = '#E61E2B'; }
+    if (rateJunr > maxRate) { maxRate = rateJunr; winnerColor = '#FF7210'; }
+    if (rateUkr > maxRate)  { maxRate = rateUkr;  winnerColor = '#ecbe27'; }
+    if (rateSonr > maxRate) { maxRate = rateSonr; winnerColor = '#808080'; }
+
+    function makeRow(name, rate, votes, color, barColor) {
+      return '' +
+      '<tr style="position:relative; height:28px;">' +
+        '<td colspan="2" style="position:absolute; top:0; left:0; width:100%; height:100%; padding:0; margin:0; border:none; z-index:0;">' +
+          '<div class="bar-fill" style="--final-width:' + rate + '%; background-color:' + barColor + ';"></div>' +
+        '</td>' +
+        '<td style="position:relative; padding:3px; width:50%; font-weight:bold; color:' + color + '; font-size:12px; z-index:1;">' +
+          name +
+        '</td>' +
+        '<td style="position:relative; padding:3px; width:50%; text-align:right; font-size:12px; z-index:1;">' +
+          (rate ? rate + '%' : '0%') +
+          '<br><span style="font-size:10px; color:gray;">' + (votes ? votes + ' 표' : '0 표') + '</span>' +
+        '</td>' +
+      '</tr>';
+    }
+
+    var popupContent =
+      '<style>' +
+      '.bar-fill { height:100%; width:0; animation:growBar 1.5s forwards; }' +
+      '@keyframes growBar { from { width:0; } to { width:var(--final-width); } }' +
+      '</style>' +
+
+      '<table class="popup-table" style="border-collapse: collapse; border-radius: 8px; overflow: hidden; border: 2px solid ' + winnerColor + '; width: 180px; text-align: left; font-family: sans-serif; font-size: 12px;">' +
+
+        '<tr style="background-color:' + winnerColor + ';">' +
+          '<th colspan="4" style="color:white; font-weight:bold; font-size:16px; padding:5px 0; text-align:center;">' +
+            (feature.properties['eup'] || '') +
+          '</th>' +
+        '</tr>' +
+
+        '<tr>' +
+          '<td colspan="4" style="background-color:#eee8d5; font-weight:bold; padding:3px; text-align:center; font-size:12px;">' +
+            (feature.properties['sido'] || '') + ' ' + (feature.properties['sigu'] || '') +
+          '</td>' +
+        '</tr>' +
+
+        '<tr>' +
+          '<td colspan="4" style="background-color:#fdf6e3; font-weight:bold; padding:3px; text-align:center; font-size:11px;">' +
+            '투표수: ' + (feature.properties['tot'] ? feature.properties['tot'].toLocaleString() : '0') +
+          '</td>' +
+        '</tr>' +
+
+        makeRow('1.이재명', feature.properties['leer'], feature.properties['lee'], '#152484', 'rgba(21,36,132,0.2)') +
+        makeRow('2.김문수', feature.properties['kimr'], feature.properties['kim'], '#E61E2B', 'rgba(230,30,43,0.2)') +
+        makeRow('4.이준석', feature.properties['junr'], feature.properties['jun'], '#FF7210', 'rgba(255,114,16,0.2)') +
+        makeRow('5.권영국', feature.properties['ukr'],  feature.properties['uk'],  '#ecbe27', 'rgba(236,190,39,0.2)') +
+        makeRow('8.송진호', feature.properties['sonr'], feature.properties['son'], '#808080', 'rgba(128,128,128,0.2)') +
+
+      '</table>';
+
+    return popupContent;
+}
+</script>
+
+<script>
+function generatePopup(feature, layer) {
+  function hexToRGBA(hex, alpha) {
+    hex = hex.replace('#', '');
+    if (hex.length === 3) {
+      hex = hex.split('').map(h => h + h).join('');
+    }
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  var candidates = [
+ { name: '1.이재명', party: '더불어민주당', color: '#152484', count: feature.properties['lees'] || 0, rate: parseFloat(feature.properties['leesr'] || 0), photo: 'https://ssl.pstatic.net/sstatic/keypage/image/dss/9002/25/06/04/9002_250604_image_8_1749000859427.png' },
+    { name: '2.김문수', party: '국민의힘',     color: '#E61E2B', count: feature.properties['kims'] || 0, rate: parseFloat(feature.properties['kimsr'] || 0), photo: 'https://ssl.pstatic.net/sstatic/keypage/image/dss/9002/25/06/04/9002_250604_image_7_1749000859584.jpg' },
+    { name: '4.이준석', party: '개혁신당',     color: '#FF7210', count: feature.properties['juns'] || 0, rate: parseFloat(feature.properties['junsr'] || 0), photo: 'https://ssl.pstatic.net/sstatic/keypage/image/dss/9002/25/06/05/9002_250605_image_8_1749078715105.png' },
+    { name: '5.권영국', party: '민주노동당',   color: '#ecbe27', count: feature.properties['uks']  || 0, rate: parseFloat(feature.properties['uksr']  || 0), photo: 'https://ssl.pstatic.net/sstatic/keypage/image/dss/9002/25/06/05/9002_250605_image_9_1749078715107.png' },
+    { name: '8.송진호', party: '무소속',       color: '#808080', count: feature.properties['sons'] || 0, rate: parseFloat(feature.properties['sonsr'] || 0), photo: 'https://ssl.pstatic.net/sstatic/keypage/image/dss/9002/22/03/16/9002_220316_image_9_1647397451772.png' }
+  ];
+
+  var maxCandidate = candidates.reduce((prev, curr) => (curr.rate > prev.rate ? curr : prev));
+  var headerColor = maxCandidate.color;
+
+  var totalVotes = feature.properties['tots'] || '0';
+
+  var popupContent = `
+    <style>
+      .popup-container { width: 100%; font-family: sans-serif; font-size: 13px; overflow: hidden; }
+      .popup-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 16px; padding: 6px 10px; background-color: ${headerColor}; color: white; border-radius: 8px 8px 0 0; }
+      .popup-table { width: 100%; border-collapse: collapse; margin: 0; }
+      .popup-table tr { border-bottom: 1px solid #eee; }
+      .popup-table tr:last-child td { border-bottom: none !important; }
+      .popup-table td { vertical-align: middle; padding: 4px 6px; }
+      .name-cell { 
+        width: 30%; 
+        text-align: left; 
+        display:flex; 
+        align-items:center; 
+        gap:4px; 
+        white-space: nowrap;    /* 줄바꿈 방지 */
+        overflow: hidden;       /* 넘치는 텍스트 숨김 */
+        text-overflow: ellipsis; /* ... 표시 */
+      }
+      .bar-cell { width: 50%; position: relative; height: 22px; padding: 0; border-radius: 4px; overflow: hidden; }
+      .vote-cell { width: 20%; text-align: right; }
+      .candidate-name { 
+        font-weight: bold; 
+        font-size: 13px; 
+        display: block; 
+        white-space: nowrap; 
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+      }
+      .candidate-party { 
+        font-size: 8px; 
+        color: gray; 
+        margin-top: 2px; 
+        display: block; 
+        white-space: nowrap; 
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+      }
+      .bar { position: absolute; top: 0; left: 0; height: 100%; border-radius: 0px; animation: expandBar 1s forwards; }
+      .bar-label { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: bold; color: #000; white-space: nowrap; }
+      @keyframes expandBar { from { width: 0; } to { width: var(--bar-target); } }
+      .photo-cell img { max-width: 50px; border-radius: 4px; }
+      .copyright-text { font-size: 10px; color: gray; opacity: 0.7; text-align: center; padding: 4px 0; }
+    </style>
+
+    <div class="popup-container">
+      <div class="popup-header">
+        <span>${feature.properties['sido'] || ''} | ${feature.properties['SIGUNGU_NM'] || ''}</span>
+        <span>투표수: ${totalVotes}</span>
+      </div>
+
+      <table class="popup-table">
+        ${candidates.map(c => `
+          <tr>
+            <td class="name-cell">
+              <img src="${c.photo}" style="width:30px; height:30px; border-radius:4px;">
+              <div>
+                <div class="candidate-name" style="color: ${c.color};">${c.name}</div>
+                <div class="candidate-party">(${c.party})</div>
+              </div>
+            </td>
+            <td class="bar-cell">
+              <div class="bar" style="--bar-target:${c.rate}%; width:${c.rate}%; background-color:${hexToRGBA(c.color,0.5)};">
+                <div class="bar-label">${c.rate.toFixed(2)}% (${c.count.toLocaleString()}표)</div>
+              </div>
+            </td>
+            <td class="vote-cell"></td>
+          </tr>
+        `).join('')}
+
+        <tr>
+          <td colspan="3" class="copyright-text">
+            (사)관악청룡정치연구원
+          </td>
+        </tr>
+      </table>
+    </div>
+  `;
+
+  layer.bindPopup(popupContent, { maxHeight: 360 });
+}
+</script>
+        <script>
+          var map = L.map('map', {
+            doubleClickZoom: false, zoomControl:true, maxZoom:28, minZoom:1
+        }).fitBounds([[36.75234088095832,125.94495568767564],[38.37689438493627,129.12497730177682]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        document.querySelector(".leaflet-popup-pane").addEventListener("load", function(event) {
+          var tagName = event.target.tagName,
+            popup = map._popup;
+          // Also check if flag is already set.
+          if (tagName === "IMG" && popup && !popup._updated) {
+            popup._updated = true; // Set flag to prevent looping.
+            popup.update();
+          }
+        }, true);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_VWorldStreet_0');
+map.getPane('pane_VWorldStreet_0').style.zIndex = 400;
+var layer_VWorldStreet_0 = L.tileLayer('https://api.vworld.kr/req/wmts/1.0.0/6326E699-3824-34C5-A693-5D92B40CFABB/Base/{z}/{y}/{x}.png', {
+    pane: 'pane_VWorldStreet_0',
+    opacity: 1.0,
+    attribution: '&copy; <a href="http://www.vworld.kr/" target="_blank">VWorld</a>',
+    minZoom: 1,
+    maxZoom: 18,
+    minNativeZoom: 0,
+    maxNativeZoom: 18
+}).addTo(map);
+        layer_VWorldStreet_0;
+        map.addLayer(layer_VWorldStreet_0);
+        function pop_kim_eup_1(feature, layer) {
+    // 공통 함수 호출
+    var popupContent = generatePopupContent(feature);
+
+    // 팝업 바인딩
+    layer.bindPopup(popupContent, { maxHeight: 400 });
+
+    // 빈 행 제거 후 업데이트
+    var popup = layer.getPopup();
+    var content = popup.getContent();
+    var updatedContent = removeEmptyRowsFromPopupContent(content, feature);
+    popup.setContent(updatedContent);
+}
+
+
+        function style_kim_eup_1_0(feature) {
+            if (feature.properties['kimr'] >= 42.130000 && feature.properties['kimr'] <= 45.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(255,134,148,0.9725490196078431)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 45.000000 && feature.properties['kimr'] <= 50.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(244,117,130,0.9764705882352941)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 50.000000 && feature.properties['kimr'] <= 55.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(232,101,111,0.9803921568627451)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 55.000000 && feature.properties['kimr'] <= 60.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(221,84,93,0.984313725490196)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 60.000000 && feature.properties['kimr'] <= 65.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(210,67,74,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 65.000000 && feature.properties['kimr'] <= 70.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(198,50,56,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 70.000000 && feature.properties['kimr'] <= 75.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(187,33,37,0.9921568627450981)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 75.000000 && feature.properties['kimr'] <= 80.000000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(175,17,18,0.996078431372549)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimr'] >= 80.000000 && feature.properties['kimr'] <= 86.480000 ) {
+                return {
+                pane: 'pane_kim_eup_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(164,0,0,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_kim_eup_1');
+        map.getPane('pane_kim_eup_1').style.zIndex = 401;
+        map.getPane('pane_kim_eup_1').style['mix-blend-mode'] = 'normal';
+        var layer_kim_eup_1 = new L.geoJson(json_kim_eup_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_kim_eup_1',
+            layerName: 'layer_kim_eup_1',
+            pane: 'pane_kim_eup_1',
+            onEachFeature: pop_kim_eup_1,
+            style: style_kim_eup_1_0,
+        });
+        bounds_group.addLayer(layer_kim_eup_1);
+        map.addLayer(layer_kim_eup_1);
+        function pop_lee_eup_2(feature, layer) {
+    // 공통 함수 호출
+    var popupContent = generatePopupContent(feature);
+
+    // 팝업 바인딩
+    layer.bindPopup(popupContent, { maxHeight: 400 });
+
+    // 빈 행 제거 후 업데이트
+    var popup = layer.getPopup();
+    var content = popup.getContent();
+    var updatedContent = removeEmptyRowsFromPopupContent(content, feature);
+    popup.setContent(updatedContent);
+}
+
+
+        function style_lee_eup_2_0(feature) {
+            if (feature.properties['leer'] >= 39.140000 && feature.properties['leer'] <= 45.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(152,187,235,0.9725490196078431)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 45.000000 && feature.properties['leer'] <= 50.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(133,172,220,0.9764705882352941)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 50.000000 && feature.properties['leer'] <= 55.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(114,157,206,0.9803921568627451)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 55.000000 && feature.properties['leer'] <= 60.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(95,143,191,0.984313725490196)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 60.000000 && feature.properties['leer'] <= 65.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(76,128,177,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 65.000000 && feature.properties['leer'] <= 70.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(57,113,162,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 70.000000 && feature.properties['leer'] <= 75.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(38,98,147,0.9921568627450981)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 75.000000 && feature.properties['leer'] <= 80.000000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(19,84,133,0.996078431372549)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leer'] >= 80.000000 && feature.properties['leer'] <= 93.360000 ) {
+                return {
+                pane: 'pane_lee_eup_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(0,69,118,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_lee_eup_2');
+        map.getPane('pane_lee_eup_2').style.zIndex = 402;
+        map.getPane('pane_lee_eup_2').style['mix-blend-mode'] = 'normal';
+        var layer_lee_eup_2 = new L.geoJson(json_lee_eup_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_lee_eup_2',
+            layerName: 'layer_lee_eup_2',
+            pane: 'pane_lee_eup_2',
+            onEachFeature: pop_lee_eup_2,
+            style: style_lee_eup_2_0,
+        });
+        bounds_group.addLayer(layer_lee_eup_2);
+        map.addLayer(layer_lee_eup_2);
+        function pop_lee_sigun_3(feature, layer) {
+generatePopup(feature, layer);
+}
+
+
+        function style_lee_sigun_3_0(feature) {
+            if (feature.properties['leesr'] >= 0.000000 && feature.properties['leesr'] <= 45.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(152,187,235,0.9725490196078431)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 45.000000 && feature.properties['leesr'] <= 50.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(133,172,220,0.9764705882352941)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 50.000000 && feature.properties['leesr'] <= 55.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(114,157,206,0.9803921568627451)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 55.000000 && feature.properties['leesr'] <= 60.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(95,143,191,0.984313725490196)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 60.000000 && feature.properties['leesr'] <= 65.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(76,128,177,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 65.000000 && feature.properties['leesr'] <= 70.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(57,113,162,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 70.000000 && feature.properties['leesr'] <= 75.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0))',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(38,98,147,0.9921568627450981)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 75.000000 && feature.properties['leesr'] <= 80.000000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(19,84,133,0.996078431372549)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['leesr'] >= 80.000000 && feature.properties['leesr'] <= 89.900000 ) {
+                return {
+                pane: 'pane_lee_sigun_3',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(0,69,118,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_lee_sigun_3');
+        map.getPane('pane_lee_sigun_3').style.zIndex = 403;
+        map.getPane('pane_lee_sigun_3').style['mix-blend-mode'] = 'normal';
+        var layer_lee_sigun_3 = new L.geoJson(json_lee_sigun_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_lee_sigun_3',
+            layerName: 'layer_lee_sigun_3',
+            pane: 'pane_lee_sigun_3',
+            onEachFeature: pop_lee_sigun_3,
+            style: style_lee_sigun_3_0,
+        });
+        bounds_group.addLayer(layer_lee_sigun_3);
+        map.addLayer(layer_lee_sigun_3);
+        function pop_kim_sigun_4(feature, layer){
+generatePopup(feature, layer);
+}
+
+        function style_kim_sigun_4_0(feature) {
+            if (feature.properties['kimsr'] >= 44.830000 && feature.properties['kimsr'] <= 45.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(255,134,148,0.9725490196078431)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 45.000000 && feature.properties['kimsr'] <= 50.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(244,117,130,0.9764705882352941)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 50.000000 && feature.properties['kimsr'] <= 55.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(232,101,111,0.9803921568627451)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 55.000000 && feature.properties['kimsr'] <= 60.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(221,84,93,0.984313725490196)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 60.000000 && feature.properties['kimsr'] <= 65.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(210,67,74,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 65.000000 && feature.properties['kimsr'] <= 70.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(198,50,56,0.9882352941176471)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 70.000000 && feature.properties['kimsr'] <= 75.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(187,33,37,0.9921568627450981)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 75.000000 && feature.properties['kimsr'] <= 80.000000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(175,17,18,0.996078431372549)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['kimsr'] >= 80.000000 && feature.properties['kimsr'] <= 80.830000 ) {
+                return {
+                pane: 'pane_kim_sigun_4',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 0.8,
+                fillColor: 'rgba(164,0,0,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_kim_sigun_4');
+        map.getPane('pane_kim_sigun_4').style.zIndex = 404;
+        map.getPane('pane_kim_sigun_4').style['mix-blend-mode'] = 'normal';
+        var layer_kim_sigun_4 = new L.geoJson(json_kim_sigun_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_kim_sigun_4',
+            layerName: 'layer_kim_sigun_4',
+            pane: 'pane_kim_sigun_4',
+            onEachFeature: pop_kim_sigun_4,
+            style: style_kim_sigun_4_0,
+        });
+        bounds_group.addLayer(layer_kim_sigun_4);
+        map.addLayer(layer_kim_sigun_4);
+        setBounds();
+        </script>
+		
+				<button id="resetMapButton">
+    <i class="fa-solid fa-rotate-left"></i>
+  </button>
+
+
+<script>
+ // 기존 스크립트 – onUpperLayerClick 함수만 패널 호출 부분 수정한 예시
+var displayedUpperLayer = {};
+var previousUpperLayers = {};
+var displayedLowerLayers = {};
+
+var lowerLayers = [
+  layer_kim_eup_1,
+  layer_lee_eup_2
+];
+
+lowerLayers.forEach(function(layerGroup) {
+  if (layerGroup) {
+    layerGroup.eachLayer(function(layer) {
+      map.removeLayer(layer);
+    });
+  }
+});
+
+function onUpperLayerClick(e) {
+  var clickedLayer = e.target;
+  var SIGUNGU_NM = clickedLayer.feature.properties['SIGUNGU_NM'];
+  console.log("상위 폴리곤 클릭:", SIGUNGU_NM);
+
+  // 1. 클릭한 상위 폴리곤을 지도 중앙으로 이동 (줌 레벨 조정)
+  map.fitBounds(clickedLayer.getBounds(), { maxZoom: 12 });
+
+  // 2. 다른 상위 폴리곤 복원 (이번 클릭한 폴리곤은 제외)
+  Object.keys(previousUpperLayers).forEach(function(key) {
+    if (key !== SIGUNGU_NM) {
+      if (!map.hasLayer(previousUpperLayers[key])) {
+        map.addLayer(previousUpperLayers[key]);
+        displayedUpperLayer[key] = previousUpperLayers[key];
+        console.log("복원된 상위 폴리곤:", key);
+      }
+      delete previousUpperLayers[key];
+    }
+  });
+
+  // 3. 기본 팝업 대신 패널에 내용을 표시합니다.
+  var popupContent = "";
+  if (clickedLayer.getPopup()) {
+    popupContent = clickedLayer.getPopup().getContent();
+  }
+  updatePanelContent(popupContent);
+
+  // 팝업이 잠깐 뜨지 않도록 바로 닫습니다.
+  clickedLayer.closePopup();
+
+  // 4. 100ms 후 클릭한 상위 폴리곤을 지도에서 제거
+  setTimeout(function() {
+    map.removeLayer(clickedLayer);
+    console.log("숨김 처리된 상위 폴리곤:", SIGUNGU_NM);
+  }, 100);
+
+  previousUpperLayers[SIGUNGU_NM] = clickedLayer;
+  delete displayedUpperLayer[SIGUNGU_NM];
+
+  // 5. 기존 하위 폴리곤 제거
+  Object.values(displayedLowerLayers).forEach(function(layer) {
+    if (map.hasLayer(layer)) {
+      map.removeLayer(layer);
+    }
+  });
+  displayedLowerLayers = {};
+
+  // 6. 선택한 상위 폴리곤과 연결된 하위 폴리곤 추가
+  lowerLayers.forEach(function(layerGroup) {
+    if (layerGroup) {
+      layerGroup.eachLayer(function(layer) {
+        var district = layer.feature.properties['sigu'] ? layer.feature.properties['sigu'].trim().toLowerCase() : "";
+        if (district === SIGUNGU_NM.trim().toLowerCase()) {
+          map.addLayer(layer);
+          displayedLowerLayers[layer._leaflet_id] = layer;
+          console.log("추가된 하위 폴리곤:", layer.feature.properties['sigu']);
+        }
+      });
+    }
+  });
+}
+
+		
+// --- 상위 폴리곤 초기 설정 ---
+var upperLayers = [ 
+  layer_lee_sigun_3,
+  layer_kim_sigun_4
+];
+
+upperLayers.forEach(function(layerGroup) {
+  if (layerGroup) {
+    layerGroup.eachLayer(function(layer) {
+      layer.on('click', onUpperLayerClick);
+      var SIGUNGU_NM = layer.feature.properties['SIGUNGU_NM'];
+      displayedUpperLayer[SIGUNGU_NM] = layer;
+      if (!layer.getPopup()) {
+        var popupContent = "<strong>" + SIGUNGU_NM + "</strong>";
+        layer.bindPopup(popupContent);
+      }
+    });
+  }
+});
+  
+// --- "돌아가기" 버튼 클릭 시 초기 상태로 되돌리기 ---
+document.getElementById("resetMapButton").addEventListener("click", function() {
+  console.log("지도 초기화");
+  map.setView([36.823, 127.855], map.getZoom());
+  map.setZoom(7);
+
+  // 🔹 1. 모든 하위 폴리곤 제거
+  Object.values(displayedLowerLayers).forEach(function(layer) {
+    if (map.hasLayer(layer)) {
+      map.removeLayer(layer);
+    }
+  });
+  displayedLowerLayers = {};
+
+  // 🔹 2. 숨겨진 상위 폴리곤 다시 추가
+  Object.keys(previousUpperLayers).forEach(function(key) {
+    if (!map.hasLayer(previousUpperLayers[key])) {
+      map.addLayer(previousUpperLayers[key]);
+      displayedUpperLayer[key] = previousUpperLayers[key];
+    }
+  });
+  previousUpperLayers = {};
+  // 필요시 패널도 숨기기
+  document.getElementById('bottomPanel').style.display = 'none';
+});
+
+</script>
+<script>
+// 패널 드래그 기능 구현
+(function() {
+  var panel = document.getElementById('bottomPanel');
+  var isDragging = false;
+  var startY, startHeight;
+
+  // 드래그 시작 (패널 클릭)
+  function startDrag(e) {
+    isDragging = true;
+    startY = e.touches ? e.touches[0].clientY : e.clientY; // 터치 & 마우스 지원
+    startHeight = panel.offsetHeight;
+    document.body.style.cursor = 'ns-resize';
+    e.preventDefault();
+  }
+
+  // 드래그 중 (높이 조절)
+  function doDrag(e) {
+    if (!isDragging) return;
+    var currentY = e.touches ? e.touches[0].clientY : e.clientY;
+    var dy = startY - currentY;
+    var newHeight = startHeight + dy;
+
+    // 최소 100px ~ 최대 화면의 50% 높이 제한
+    newHeight = Math.max(100, Math.min(newHeight, window.innerHeight * 0.45));
+    panel.style.height = newHeight + 'px';
+  }
+
+  // 드래그 종료
+  function endDrag() {
+    isDragging = false;
+    document.body.style.cursor = 'default';
+  }
+
+  // 패널 자체를 드래그 가능하도록 설정
+  panel.addEventListener('mousedown', startDrag);
+  document.addEventListener('mousemove', doDrag);
+  document.addEventListener('mouseup', endDrag);
+
+  // 모바일 대응 (터치 이벤트 추가)
+  panel.addEventListener('touchstart', startDrag);
+  document.addEventListener('touchmove', doDrag);
+  document.addEventListener('touchend', endDrag);
+})();
+
+// 패널의 내용을 업데이트하는 함수
+function updatePanelContent(content) {
+  var panelContent = document.getElementById('panelContent');
+  panelContent.innerHTML = content;
+  // 패널이 숨겨져 있었다면 표시합니다.
+  document.getElementById('bottomPanel').style.display = 'block';
+}
+// 각 GeoJSON 피처에 대해 click 이벤트를 설정하는 onEachFeature 함수
+function onEachFeature(feature, layer) {
+  layer.on('click', function(e) {
+    kim_eup_1(feature, layer);
+  });
+}
+		
+        </script>
+		
+    </body>
+</html>
